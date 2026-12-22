@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How Turn-Image works</title>
+  <meta name="description" content="How one picture's pixels can become another picture, explained in plain words with illustrations you can play with.">
+  <link rel="canonical" href="https://turn-image.abhiroopverma.com/how-it-works.html">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://turn-image.abhiroopverma.com/how-it-works.html">
+  <meta property="og:title" content="How Turn-Image works">
+  <meta property="og:description" content="How one picture's pixels can become another picture, in plain words.">
+  <meta property="og:image" content="https://turn-image.abhiroopverma.com/assets/share.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#dde4e3">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    // Before the first paint, so the page never flashes the wrong theme.
+    (() => {
+      let theme;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      theme ??= matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/how.css">
+  <script type="module" src="js/how.js"></script>
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M18 6l-1.4 1.4M7.4 16.6 6 18M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.3A7.6 7.6 0 0 1 9.7 5a7.6 7.6 0 1 0 9.3 9.3Z"/></symbol>
+  </svg>
+
+  <div class="light" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="top">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="3" width="12" height="12" rx="3"/><rect x="17" y="17" width="12" height="12" rx="3"/><rect x="3" y="17" width="12" height="12" rx="3" opacity=".35"/><rect x="18.5" y="1.5" width="12" height="12" rx="3" transform="rotate(20 24.5 7.5)" opacity=".7"/></svg>
+      Turn-Image
+    </a>
+    <nav class="top-links">
+      <a href="./">Turn an image</a>
+      <button type="button" class="soft round" id="theme" aria-label="Switch to dark theme"><svg aria-hidden="true"><use href="#i-moon"/></svg></button>
+    </nav>
+  </header>
+
+  <main class="how">
+    <article>
+      <h1>How <span class="whole">Turn-Image</span> works</h1>
+      <p class="lead">You give it two pictures. It takes every pixel of the first one and finds it a new place, so that all of them together look like the second. No pixel changes colour. They only move.</p>
+      <p>The idea and the algorithm come from <a href="https://github.com/Spu7Nix/obamify">obamify</a> by <a href="https://github.com/Spu7Nix">Spu7Nix</a>. To hear it from the creator, <a href="https://www.youtube.com/watch?v=9q1uC5FilOs&amp;t=231s">watch Spu7Nix's video</a>.</p>
+
+      <nav class="steps" aria-labelledby="short">
+        <h2 id="short">The short version</h2>
+        <ol>
+          <li><a href="#grid">Shrink both pictures</a> to the same small grid.</li>
+          <li><a href="#score">Score every possible move</a>: how wrong is the colour, and how far is the trip?</li>
+          <li><a href="#swap">Swap pixels</a>, millions of times, and keep each swap that improves the score.</li>
+          <li><a href="#crowd">Walk every pixel</a> to its new place, like a crowd crossing a square.</li>
+          <li><a href="#fill">Fill the gaps</a> between them, so you always see a whole picture.</li>
+        </ol>
+      </nav>
+
+      <section id="same">
+        <h2>Same pixels, new order</h2>
+        <p>Think of a mosaic made of 16,384 little tiles. You may pick up any tile and put it somewhere else. You may not paint one, add one or throw one away. Can you make a completely different picture?</p>
+        <figure id="fig-same">
+          <div class="pair">
+            <div class="tray"><canvas role="img" aria-label="The Starry Night"></canvas></div>
+            <div class="tray"><canvas role="img" aria-label="A cat made from the pixels of The Starry Night"></canvas></div>
+          </div>
+          <div class="controls"><button type="button" class="soft">Sort both from dark to light</button></div>
+          <figcaption role="status">Two different pictures. Or are they?</figcaption>
+        </figure>
+        <p>The hard part is deciding which tile goes where. With 16,384 tiles, the number of possible arrangements has more than 61,000 digits. No computer could ever try them all, so we need something smarter.</p>
+      </section>
+
+      <section id="grid">
+        <h2>1. Shrink both pictures</h2>
+        <p>A phone photo has millions of pixels, which is far too many to shuffle. So each picture is cropped to a square and shrunk to a grid, 128 squares wide unless you change the detail.</p>
+        <figure id="fig-grid">
+          <div class="tray single"><canvas role="img" aria-label="The cat photo drawn on a grid"></canvas></div>
+          <div class="controls">
+            <label class="slide"><span>Grid size</span><output></output><input type="range" min="3" max="7" step="1" value="5"></label>
+          </div>
+          <figcaption>More squares show more detail, but double the width and there are four times as many pixels to place.</figcaption>
+        </figure>
+        <p>Each new square is a careful average of the old pixels around that spot. The method is called Lanczos, and it keeps edges crisp where a plain average would blur them.</p>
+      </section>
+
+      <section id="score">
+        <h2>2. Score every possible move</h2>
+        <p>A computer can't tell whether something "looks like a cat". It needs a number. So every move gets a score, like in golf: <strong>lower is better</strong>. Two things add to it.</p>
+        <div class="two">
+          <div>
+            <h3>Wrong colour</h3>
+            <p>A colour is three numbers from 0 to 255: how much red, green and blue. Subtract the two colours, square each difference and add them up. Similar colours score close to zero.</p>
+          </div>
+          <div>
+            <h3>Long trip</h3>
+            <p>Moving far costs extra, and the cost climbs steeply. Go twice as far and the penalty is <strong>16 times</strong> bigger. This keeps traces of the first picture in the result.</p>
+          </div>
+        </div>
+        <p class="formula"><span>score</span> = <span>colour difference × 255</span> + <span>(distance² × strictness)²</span></p>
+        <figure id="fig-score">
+          <div class="pair">
+            <div class="tray pick"><canvas tabindex="0" role="img" aria-label="The Starry Night, 32 by 32. Tap a pixel, or use the arrow keys, to choose the one to score."></canvas><i class="ring" hidden></i></div>
+            <div class="tray map"><canvas role="img" aria-label="Map of how good each place is for the chosen pixel. Bright means good."></canvas><i class="ring home" hidden></i><i class="ring best" hidden></i></div>
+          </div>
+          <div class="key"><span>Tap a pixel on the left.</span><span><i class="swatch gold"></i>Good place</span><span><i class="swatch green"></i>Poor place</span><span><i class="mark start"></i>Where it starts</span><span><i class="mark"></i>Best place</span></div>
+          <dl class="sum">
+            <div><dt>Pixel, and the colour wanted there</dt><dd><i class="chip" data-value="from"></i><i class="chip" data-value="to"></i></dd></div>
+            <div><dt>Wrong colour</dt><dd data-value="color"></dd></div>
+            <div><dt>Long trip</dt><dd data-value="distance"></dd></div>
+            <div><dt>Best score</dt><dd data-value="total"></dd></div>
+          </dl>
+          <div class="controls">
+            <label class="slide"><span>Strictness about distance</span><output></output><input type="range" min="0" max="50" step="1" value="13"></label>
+          </div>
+          <figcaption>Slide it to 0 and only colour matters: the cat appears in the map. Turn it up and the bright area closes in around the pixel's starting point.</figcaption>
+        </figure>
+        <p>On the main page this slider is called <em>Stay close to the original</em>. At its normal setting of 13 on a 128-wide grid, a trip of about 23 squares costs as much as putting a black pixel where a white one should be.</p>
+      </section>
+
+      <section id="swap">
+        <h2>3. Swap, and keep what helps</h2>
+        <p>Now add up the scores of all the pixels. That one big total says how good the whole picture is, and the goal is to get it as low as possible. The recipe is surprisingly simple:</p>
+        <ol class="recipe">
+          <li>Pick two pixels at random.</li>
+          <li>Work out their scores now, and their scores if they traded places.</li>
+          <li>If trading lowers the sum, trade. If not, leave them alone.</li>
+          <li>Do it again. And again.</li>
+        </ol>
+        <figure id="fig-swap">
+          <div class="bench">
+            <div class="tray"><canvas role="img" aria-label="The Starry Night's pixels being swapped towards the cat"></canvas><i class="ring" hidden></i><i class="ring" hidden></i></div>
+            <div class="readout">
+              <svg viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/></svg>
+              <p class="axis"><span>Total score, falling</span><span>More tries</span></p>
+              <dl>
+                <div><dt>Total score</dt><dd data-value="total"></dd></div>
+                <div><dt>Tries</dt><dd data-value="tries"></dd></div>
+                <div><dt>Swaps kept</dt><dd data-value="kept"></dd></div>
+                <div><dt>How far it looks</dt><dd data-value="radius"></dd></div>
+              </dl>
+            </div>
+          </div>
+          <div class="controls">
+            <button type="button" class="soft" data-do="one">Try one swap</button>
+            <button type="button" class="soft" data-do="many">Try 1,000</button>
+            <button type="button" class="soft" data-do="run">Run to the end</button>
+            <button type="button" class="soft" data-do="reset">Start over</button>
+          </div>
+          <figcaption data-value="verdict" role="status"></figcaption>
+        </figure>
+        <p>There is one clever trick. At first, the two pixels can be anywhere in the picture. That makes the big moves: dark pixels to dark areas, bright ones to bright areas. Then, round by round, the two must be closer and closer together. Early rounds get the big shapes right and late rounds polish the details. When hardly any swap helps, it stops.</p>
+        <p>At 128 × 128, one round is about 2 million tries, and a full run takes a bit over 100 rounds. That is more than 200 million tries in a few seconds. To go that fast, this part is written in Rust and runs in the browser as WebAssembly.</p>
+      </section>
+
+      <section id="exact">
+        <h2>The perfect answer, if you can wait</h2>
+        <p>Swapping two at a time can get stuck. Here are three pixels and three places, with the score for every combination. Try to beat 15.</p>
+        <figure id="fig-exact">
+          <table>
+            <thead><tr><td></td><th scope="col">Place 1</th><th scope="col">Place 2</th><th scope="col">Place 3</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Pixel A</th><td>5</td><td>3</td><td>8</td></tr>
+              <tr><th scope="row">Pixel B</th><td>8</td><td>5</td><td>3</td></tr>
+              <tr><th scope="row">Pixel C</th><td>3</td><td>8</td><td>5</td></tr>
+            </tbody>
+          </table>
+          <fieldset class="segments three">
+            <legend class="sr-only">Arrangement</legend>
+            <label><input type="radio" name="arrangement" value="now" checked><span>Leave it</span></label>
+            <label><input type="radio" name="arrangement" value="swap"><span>Swap A and B</span></label>
+            <label><input type="radio" name="arrangement" value="rotate"><span>Move all three</span></label>
+          </fieldset>
+          <figcaption role="status"></figcaption>
+        </figure>
+        <p>The <em>Exact</em> method never gets stuck. It is called the Hungarian algorithm, and it places pixels one at a time. If a new pixel wants a place that is taken, it looks for the cheapest chain of moves: this one shifts there, which bumps that one over here, until somebody lands on an empty place. Once the last pixel is in, the total is the lowest possible, and that is mathematically proven.</p>
+        <p>The catch is time. Make the picture twice as wide and it can take 64 times as long, which is why Exact stays at 64 × 64. In one test at that size, Exact scored about 4% better than Fast and took about 40 times as long. Fast is usually the right choice.</p>
+      </section>
+
+      <section id="crowd">
+        <h2>4. Walk like a crowd</h2>
+        <p>Every pixel now knows where to go. Sliding them all there in straight lines would look stiff. Instead, each pixel acts like a person in a crowd, and 60 times a second it follows a few rules:</p>
+        <ul>
+          <li><strong>Head for your place.</strong> The pull starts at zero and grows, so the picture melts slowly before it rushes.</li>
+          <li><strong>Keep some personal space.</strong> If someone is too close, step away.</li>
+          <li><strong>Go with the flow.</strong> Match the speed of the people around you. This is what makes the swirls.</li>
+          <li><strong>Stay inside.</strong> The edges push back.</li>
+        </ul>
+        <figure id="fig-crowd">
+          <div class="tray single"><canvas role="img" aria-label="Dots coloured like The Starry Night walking into the shape of a cat"></canvas></div>
+          <div class="controls">
+            <button type="button" class="soft">Play</button>
+            <label class="check"><input type="checkbox" name="space" checked><span>Personal space</span></label>
+            <label class="check"><input type="checkbox" name="follow" checked><span>Go with the flow</span></label>
+          </div>
+          <figcaption>Switch a rule off, play it again and compare. Without personal space, dots pile up on top of each other.</figcaption>
+        </figure>
+        <p>Checking every pixel against every other one would be slow, so the picture is divided into squares and each pixel only looks at the squares touching its own.</p>
+      </section>
+
+      <section id="fill">
+        <h2>5. Fill the gaps</h2>
+        <p>While the crowd walks, there are holes in it. To hide them, every point on the screen takes the colour of the <strong>nearest</strong> pixel. This makes a pattern of cells called a Voronoi diagram. You can see the same kind of pattern on a giraffe.</p>
+        <p>The obvious way is to measure the distance from every point to every pixel. For one frame that is about 17 billion measurements. <strong>Jump flooding</strong> does it with about 94 million. Each point asks eight others, far away, "who is your nearest dot?" and keeps the best answer. Then it asks again at half the distance, and again, down to its direct neighbours.</p>
+        <figure id="fig-fill">
+          <div class="tray single"><canvas role="img" aria-label="Scattered dots whose colours spread until they fill the square"></canvas></div>
+          <div class="controls">
+            <button type="button" class="soft" data-do="next">Jump</button>
+            <button type="button" class="soft" data-do="reset">New dots</button>
+          </div>
+          <figcaption role="status"></figcaption>
+        </figure>
+        <p>Every point can do this at the same moment, and doing thousands of small jobs at once is exactly what a graphics chip is good at. When the pixels finally stand still in their grid, each cell becomes a neat square and the new picture is complete.</p>
+      </section>
+
+      <section id="credits" class="credits">
+        <h2>Credit where it's due</h2>
+        <p><strong>Spu7Nix</strong> created obamify, which turns any picture into Obama. The scoring, the swapping, the crowd and the gap filling are all from there. Turn-Image rebuilds them for the web and lets you choose both pictures.</p>
+        <ul>
+          <li><a href="https://www.youtube.com/watch?v=9q1uC5FilOs&amp;t=231s">Watch the video by Spu7Nix</a></li>
+          <li><a href="https://obamify.com/">Try the original obamify</a></li>
+          <li><a href="https://github.com/Spu7Nix/obamify">Read obamify's source code</a></li>
+          <li><a href="https://github.com/Spu7Nix">Spu7Nix on GitHub</a></li>
+        </ul>
+        <p>A few things here are different. The walk ends after 14 seconds with every pixel exactly in place, while obamify's keeps drifting. The random picks are also different, so results match in quality but not pixel for pixel.</p>
+      </section>
+
+      <a class="go" href="./">Turn an image</a>
+    </article>
+  </main>
+
+  <footer>
+    <p class="credit">The algorithm is from <a href="https://github.com/Spu7Nix/obamify">obamify</a>, created by <a href="https://github.com/Spu7Nix">Spu7Nix</a>.</p>
+    <p><a href="https://github.com/AbhiroopVerma/Turn-Image">Source code</a></p>
+  </footer>
+</body>
+</html>

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
-import { COLOR_WEIGHT, totalCost } from './cost.js';
 import { assign, scaleProximity } from '../js/core/assign.js';
+import { COLOR_WEIGHT, totalCost } from '../js/core/cost.js';
 import { cropAndResize, cropRect } from '../js/core/crop.js';
 import { DURATION, SPACE, Sim } from '../js/core/sim.js';
 
