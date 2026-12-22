@@ -5,8 +5,6 @@
  * browsers draw those, so elsewhere the frosted glass in the stylesheet stays.
  */
 
-const RIM = 22; // how far in from the edge the light bends, in pixels
-const BEND = 46; // how much it bends, in pixels
 const SVG = 'http://www.w3.org/2000/svg';
 
 const supported = Boolean(
@@ -15,8 +13,12 @@ const supported = Boolean(
 
 let count = 0;
 
-/** @param {HTMLElement} element */
-export function makeLiquid(element) {
+/**
+ * @param {HTMLElement} element
+ * @param {{ rim?: number, bend?: number }} [shape] how far in from the edge
+ *   the light bends, and how much it bends, both in pixels
+ */
+export function makeLiquid(element, { rim = 22, bend = 46 } = {}) {
   if (!supported) return;
 
   const id = `lens-${++count}`;
@@ -29,7 +31,7 @@ export function makeLiquid(element) {
       color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="soft"/>
       <feImage x="0" y="0" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="soft" in2="map" scale="${BEND * 2}"
+      <feDisplacementMap in="soft" in2="map" scale="${bend * 2}"
         xChannelSelector="R" yChannelSelector="G" result="bent"/>
       <feColorMatrix in="bent" type="saturate" values="1.5"/>
     </filter>`;
@@ -50,20 +52,20 @@ export function makeLiquid(element) {
     );
     image.setAttribute('width', width);
     image.setAttribute('height', height);
-    image.setAttribute('href', lensMap(width, height, radius));
+    image.setAttribute('href', lensMap(width, height, radius, rim));
     element.style.setProperty('--lens', `url(#${id})`);
     element.classList.add('is-liquid');
   }).observe(element);
 }
 
 /** Red and green hold the x and y shift; mid-grey means none. */
-function lensMap(width, height, radius) {
+function lensMap(width, height, radius, rimWidth) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   const map = context.createImageData(width, height);
-  const rim = Math.min(RIM, width / 2, height / 2);
+  const rim = Math.min(rimWidth, width / 2, height / 2);
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
