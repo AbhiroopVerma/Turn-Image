@@ -1,4 +1,6 @@
-/** The light and dark switch in the header, shared by every page. */
+/** The glass buttons in the header, shared by every page. */
+
+import { makeLiquid } from './glass.js';
 
 const BASE = { light: '#dde4e3', dark: '#213030' }; // --base in style.css
 
@@ -12,8 +14,20 @@ function setTheme(theme) {
   button.title = label;
 }
 
+export function startHeader() {
+  startTheme();
+  for (const droplet of document.querySelectorAll('.droplet')) {
+    makeLiquid(droplet.querySelector('.glass'), { rim: 16, bend: 26 });
+    droplet.addEventListener('pointermove', (event) => {
+      const { left, top } = droplet.getBoundingClientRect();
+      droplet.style.setProperty('--x', `${event.clientX - left}px`);
+      droplet.style.setProperty('--y', `${event.clientY - top}px`);
+    });
+  }
+}
+
 /** The theme itself is chosen by the inline script in each page's head. */
-export function startTheme() {
+function startTheme() {
   setTheme(document.documentElement.dataset.theme);
   document.querySelector('#theme').addEventListener('click', () => {
     const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

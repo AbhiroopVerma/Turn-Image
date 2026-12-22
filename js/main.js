@@ -7,7 +7,7 @@ import { makeLiquid } from './glass.js';
 import { mainColors } from './palette.js';
 import { Picker } from './picker.js';
 import { createRenderer } from './renderer.js';
-import { startTheme } from './theme.js';
+import { startHeader } from './header.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = document.documentElement;
@@ -454,7 +454,7 @@ ui.form.addEventListener('input', updateSettings);
 /* ---- Start ---- */
 
 async function start() {
-  startTheme();
+  startHeader();
   updateSettings();
   updateDock();
   document.querySelectorAll('.dock, .swap').forEach(makeLiquid);

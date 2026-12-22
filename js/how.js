@@ -7,7 +7,7 @@ import { grid } from './figures/grid.js';
 import { samePixels } from './figures/same-pixels.js';
 import { score } from './figures/score.js';
 import { swap } from './figures/swap.js';
-import { startTheme } from './theme.js';
+import { startHeader } from './header.js';
 
 const figures = {
   'fig-same': samePixels,
@@ -19,7 +19,7 @@ const figures = {
   'fig-fill': fill,
 };
 
-startTheme();
+startHeader();
 
 for (const [id, start] of Object.entries(figures)) {
   const figure = document.getElementById(id);
