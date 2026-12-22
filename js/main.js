@@ -1,11 +1,13 @@
 /** Connects the page: the two wells, the worker, the stage and the dock. */
 
 import { DURATION, STEPS_PER_SECOND, Sim } from './core/sim.js';
+import { loadDemo } from './demo.js';
 import { download, makeGif, makeImage, makeVideo, videoType } from './export.js';
 import { makeLiquid } from './glass.js';
 import { mainColors } from './palette.js';
 import { Picker } from './picker.js';
 import { createRenderer } from './renderer.js';
+import { startTheme } from './theme.js';
 
 const $ = (selector) => document.querySelector(selector);
 const root = document.documentElement;
@@ -449,44 +451,10 @@ function updateSettings() {
 }
 ui.form.addEventListener('input', updateSettings);
 
-/* ---- Theme ---- */
-
-function setTheme(theme) {
-  root.dataset.theme = theme;
-  const other = theme === 'dark' ? 'light' : 'dark';
-  setButton($('#theme'), theme === 'dark' ? 'sun' : 'moon', `Switch to ${other} theme`);
-  $('meta[name="theme-color"]').content = theme === 'dark' ? '#213030' : '#dde4e3';
-}
-$('#theme').addEventListener('click', () => {
-  const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-  setTheme(theme);
-  try {
-    localStorage.setItem('theme', theme);
-  } catch {
-    // Private windows can refuse storage; the choice then lasts for this visit.
-  }
-});
-
 /* ---- Start ---- */
 
-/** A finished run ships with the page, so there is something to watch at once. */
-async function loadDemo() {
-  const response = await fetch(new URL('../assets/demo.bin', import.meta.url));
-  if (!response.ok) throw new Error(`demo.bin: ${response.status}`);
-  const buffer = await response.arrayBuffer();
-  const side = 128;
-  const count = side * side;
-  return {
-    side,
-    assignment: Uint32Array.from(new Uint16Array(buffer, 0, count)),
-    source: new Uint8ClampedArray(buffer, count * 2, count * 3),
-    sourceName: 'starry-night',
-    targetName: 'cat',
-  };
-}
-
 async function start() {
-  setTheme(root.dataset.theme);
+  startTheme();
   updateSettings();
   updateDock();
   document.querySelectorAll('.dock, .swap').forEach(makeLiquid);

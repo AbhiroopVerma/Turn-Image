@@ -8,9 +8,11 @@ Turn any image into any other by moving its pixels. Nothing is recoloured, added
 
 ## Credits
 
-The algorithm is from **[obamify](https://github.com/Spu7Nix/obamify)**, created by **[Spu7Nix](https://github.com/Spu7Nix)**, which turns any image into Obama. Try the original at [obamify.com](https://obamify.com/). Turn-Image ports it to a website where you choose both images. Licences and other credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The algorithm is from **[obamify](https://github.com/Spu7Nix/obamify)**, created by **[Spu7Nix](https://github.com/Spu7Nix)**, which turns any image into Obama. Try the original at [obamify.com](https://obamify.com/) or watch [the video by Spu7Nix](https://www.youtube.com/watch?v=9q1uC5FilOs&t=231s). Turn-Image ports it to a website where you choose both images. Licences and other credits are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## How it works
+
+The site has [an illustrated version of this](https://turn-image.abhiroopverma.com/how-it-works.html) in plain words.
 
 1. **Crop.** Both images become squares of the same size, 128 × 128 by default.
 2. **Assign.** Every source pixel gets a place in the target. A placement costs `colour difference × 255 + (distance² × proximity)²`, and the goal is the lowest total.
@@ -42,6 +44,7 @@ npm test    # needs Node 20 or newer
 | `js/core/` | Crop, assignment and crowd simulation, free of page code |
 | `js/renderer.js` | Voronoi drawing in WebGL 2, with a plain canvas fallback |
 | `js/export.js` | PNG, GIF and video |
+| `how-it-works.html`, `js/how.js`, `js/figures/` | The explainer page and its illustrations |
 | `js/glass.js` | The bending rim of the glass |
 | `engine/` | The assignment engine in Rust |
 

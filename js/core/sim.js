@@ -32,6 +32,10 @@ export class Sim {
     this.cell = SPACE / side;
     this.assignment = assignment;
 
+    /** The crowd's manners. The explainer page switches them off to compare. */
+    this.keepsSpace = true;
+    this.followsNeighbours = true;
+
     /** Interleaved x, y per source pixel, ready to upload as a texture. */
     this.positions = new Float32Array(count * 2);
     this.velocities = new Float32Array(count * 2);
@@ -147,6 +151,8 @@ export class Sim {
     const { bucketOf, bucketStart, bucketItems } = this;
     const space = cell * PERSONAL_SPACE;
     const spaceSquared = space * space;
+    const push = this.keepsSpace ? 1 - COHESION : 0;
+    const alignment = this.followsNeighbours ? ALIGNMENT : 0;
 
     for (let i = 0; i < count; i++) {
       const x = positions[i * 2];
@@ -186,8 +192,8 @@ export class Sim {
           const weight = (space - distance) / (space * distance);
           // Neighbours repel, and obamify's stroke cohesion takes most of
           // that back, which is what makes the crowd flow instead of bounce.
-          fx -= dx * weight * (1 - COHESION);
-          fy -= dy * weight * (1 - COHESION);
+          fx -= dx * weight * push;
+          fy -= dy * weight * push;
           driftX += velocities[other * 2] * weight;
           driftY += velocities[other * 2 + 1] * weight;
           weights += weight;
@@ -195,8 +201,8 @@ export class Sim {
       }
 
       if (weights > 0) {
-        fx += (driftX / weights - velocities[i * 2]) * ALIGNMENT;
-        fy += (driftY / weights - velocities[i * 2 + 1]) * ALIGNMENT;
+        fx += (driftX / weights - velocities[i * 2]) * alignment;
+        fy += (driftY / weights - velocities[i * 2 + 1]) * alignment;
       }
       forces[i * 2] += fx;
       forces[i * 2 + 1] += fy;
